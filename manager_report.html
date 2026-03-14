@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Manager Report — Admission Leads</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap');
+
+:root {
+  --navy:   #0f1f3d;
+  --blue:   #1a3a6b;
+  --accent: #f4a012;
+  --green:  #16a34a;
+  --red:    #dc2626;
+  --purple: #7c3aed;
+  --teal:   #0d9488;
+  --bg:     #f0f4ff;
+  --card:   #ffffff;
+  --text:   #1e293b;
+  --muted:  #64748b;
+  --border: #e2e8f0;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* HEADER */
+header{
+  background:linear-gradient(135deg,#0f1f3d 0%,#1e3a6e 60%,#7c3aed 100%);
+  color:#fff;padding:clamp(12px,3vw,20px) clamp(16px,4vw,32px);
+  display:flex;align-items:center;gap:14px;
+  box-shadow:0 4px 24px rgba(15,31,61,.3);
+  position:sticky;top:0;z-index:100;
+}
+.logo{
+  width:clamp(40px,8vw,50px);height:clamp(40px,8vw,50px);
+  background:var(--accent);border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:clamp(20px,4vw,26px);flex-shrink:0;
+}
+header h1{font-family:'Sora',sans-serif;font-size:clamp(.95rem,3vw,1.3rem);font-weight:800}
+header p{font-size:clamp(.7rem,2vw,.82rem);opacity:.7;margin-top:2px}
+.header-badge{
+  margin-left:auto;background:rgba(255,255,255,.15);
+  border-radius:20px;padding:4px 14px;
+  font-size:.75rem;font-weight:700;white-space:nowrap;
+}
+
+/* MAIN */
+main{max-width:1300px;margin:0 auto;padding:clamp(14px,3vw,28px) clamp(12px,3vw,22px)}
+
+/* UPLOAD ZONE */
+.upload-section{
+  background:var(--card);border-radius:18px;
+  padding:clamp(24px,5vw,40px);
+  box-shadow:0 2px 16px rgba(0,0,0,.07);
+  margin-bottom:24px;text-align:center;
+}
+.upload-section h2{
+  font-family:'Sora',sans-serif;font-size:clamp(1rem,3vw,1.2rem);
+  font-weight:800;color:var(--navy);margin-bottom:8px;
+}
+.upload-section p{color:var(--muted);font-size:clamp(.78rem,2vw,.88rem);margin-bottom:20px}
+
+.drop-zone{
+  border:2.5px dashed var(--blue);border-radius:14px;
+  padding:clamp(20px,4vw,32px);cursor:pointer;
+  transition:all .2s;position:relative;margin-bottom:16px;
+  background:#f8faff;
+}
+.drop-zone:hover,.drop-zone.drag{background:#eef3ff;border-color:var(--accent)}
+.drop-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.drop-zone .dz-icon{font-size:clamp(32px,6vw,44px);margin-bottom:8px}
+.drop-zone p{color:var(--muted);font-size:clamp(.78rem,2vw,.86rem)}
+
+/* UPLOADED FILES LIST */
+.files-list{
+  display:flex;flex-wrap:wrap;gap:8px;
+  justify-content:center;margin-bottom:16px;
+}
+.file-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  background:#eef3ff;border:1.5px solid #bfdbfe;
+  border-radius:20px;padding:5px 12px;
+  font-size:.78rem;font-weight:600;color:var(--blue);
+}
+.file-chip .remove{
+  cursor:pointer;color:var(--red);font-weight:700;
+  margin-left:2px;font-size:.9rem;
+}
+
+/* BUTTONS */
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:clamp(9px,2vw,12px) clamp(16px,3vw,24px);
+  border-radius:10px;font-size:clamp(.82rem,2vw,.92rem);
+  font-weight:700;cursor:pointer;border:none;
+  transition:all .15s;font-family:'Sora',sans-serif;white-space:nowrap;
+}
+.btn-primary{background:var(--navy);color:#fff}
+.btn-primary:hover{background:var(--blue);transform:translateY(-1px)}
+.btn-accent{background:var(--accent);color:var(--navy)}
+.btn-accent:hover{opacity:.88;transform:translateY(-1px)}
+.btn-purple{background:var(--purple);color:#fff}
+.btn-purple:hover{opacity:.88;transform:translateY(-1px)}
+.btn-sm{padding:7px 14px;font-size:.78rem;border-radius:8px}
+
+/* SECTION TITLE */
+.section-title{
+  font-family:'Sora',sans-serif;font-size:clamp(.82rem,2.5vw,.92rem);
+  font-weight:700;color:var(--navy);text-transform:uppercase;
+  letter-spacing:.6px;margin-bottom:12px;
+  display:flex;align-items:center;gap:8px;
+}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* OVERALL DASHBOARD */
+.overall-grid{
+  display:grid;grid-template-columns:repeat(2,1fr);
+  gap:clamp(8px,2vw,14px);margin-bottom:24px;
+}
+@media(min-width:480px){.overall-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){.overall-grid{grid-template-columns:repeat(6,1fr)}}
+
+.stat-card{
+  background:var(--card);border-radius:14px;
+  padding:clamp(14px,3vw,18px) clamp(12px,2.5vw,16px);
+  box-shadow:0 2px 10px rgba(0,0,0,.06);
+  border-bottom:4px solid transparent;
+  transition:transform .15s;
+}
+.stat-card:hover{transform:translateY(-2px)}
+.stat-card .s-label{font-size:clamp(.65rem,1.8vw,.74rem);color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.stat-card .s-value{font-family:'Sora',sans-serif;font-size:clamp(1.5rem,4vw,2rem);font-weight:800;margin-top:4px}
+.stat-card .s-sub{font-size:.66rem;color:var(--muted);margin-top:2px}
+.sc-total  {border-color:var(--navy);  }.sc-total   .s-value{color:var(--navy)  }
+.sc-visit  {border-color:#2563eb;      }.sc-visit   .s-value{color:#2563eb      }
+.sc-int    {border-color:var(--green); }.sc-int     .s-value{color:var(--green) }
+.sc-time   {border-color:var(--accent);}.sc-time    .s-value{color:var(--accent)}
+.sc-no     {border-color:var(--red);   }.sc-no      .s-value{color:var(--red)   }
+.sc-confirm{border-color:var(--purple);}.sc-confirm .s-value{color:var(--purple)}
+
+/* LEADERBOARD */
+.leaderboard{
+  background:var(--card);border-radius:16px;
+  box-shadow:0 2px 14px rgba(0,0,0,.07);
+  overflow:hidden;margin-bottom:24px;
+}
+.lb-header{
+  background:linear-gradient(135deg,var(--navy),#1e3a6e);
+  color:#fff;padding:16px 20px;
+  display:flex;align-items:center;gap:10px;
+}
+.lb-header h3{font-family:'Sora',sans-serif;font-size:1rem;font-weight:700}
+.lb-row{
+  display:grid;
+  grid-template-columns:40px 1fr repeat(5,minmax(60px,80px)) 100px;
+  align-items:center;gap:8px;
+  padding:clamp(10px,2vw,14px) clamp(12px,2.5vw,18px);
+  border-bottom:1px solid var(--border);
+  transition:background .1s;
+}
+@media(max-width:600px){
+  .lb-row{grid-template-columns:30px 1fr repeat(3,minmax(48px,70px)) 90px}
+  .lb-hide-mobile{display:none}
+}
+.lb-row:last-child{border-bottom:none}
+.lb-row:hover{background:#f8faff}
+.lb-header-row{
+  background:#f8faff;font-size:.72rem;font-weight:700;
+  color:var(--muted);text-transform:uppercase;letter-spacing:.4px;
+  border-bottom:2px solid var(--border);
+}
+.rank-badge{
+  width:32px;height:32px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Sora',sans-serif;font-weight:800;font-size:.88rem;
+}
+.rank-1{background:#fef3c7;color:#92400e}
+.rank-2{background:#f1f5f9;color:#475569}
+.rank-3{background:#fde8d8;color:#9a3412}
+.rank-n{background:#f1f5f9;color:var(--muted)}
+.person-name{font-family:'Sora',sans-serif;font-weight:700;color:var(--navy);font-size:.9rem}
+.person-file{font-size:.72rem;color:var(--muted);margin-top:1px}
+.lb-num{font-family:'Sora',sans-serif;font-weight:700;text-align:center;font-size:.9rem}
+.lb-num.green{color:var(--green)}
+.lb-num.blue{color:#2563eb}
+.lb-num.red{color:var(--red)}
+.lb-num.purple{color:var(--purple)}
+.lb-num.orange{color:var(--accent)}
+
+/* PROGRESS BAR */
+.progress-wrap{background:#f1f5f9;border-radius:20px;height:8px;overflow:hidden}
+.progress-bar{height:100%;border-radius:20px;transition:width .6s ease;background:var(--purple)}
+
+/* DETAIL TABLE */
+.detail-wrap{
+  background:var(--card);border-radius:16px;
+  box-shadow:0 2px 14px rgba(0,0,0,.07);
+  overflow-x:auto;-webkit-overflow-scrolling:touch;
+  margin-bottom:24px;
+}
+.detail-wrap table{width:100%;border-collapse:collapse;min-width:700px}
+.detail-wrap thead tr{background:var(--navy);color:#fff}
+.detail-wrap thead th{
+  padding:12px 14px;font-family:'Sora',sans-serif;
+  font-size:.74rem;font-weight:700;text-align:left;
+  letter-spacing:.4px;text-transform:uppercase;white-space:nowrap;
+}
+.detail-wrap tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
+.detail-wrap tbody tr:hover{background:#f8faff}
+.detail-wrap tbody td{padding:10px 14px;font-size:.84rem}
+.badge{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 9px;border-radius:20px;
+  font-size:.72rem;font-weight:600;white-space:nowrap;
+}
+.b-Interested        {background:#dcfce7;color:#15803d}
+.b-Visiting          {background:#dbeafe;color:#1d4ed8}
+.b-Needs             {background:#fef3c7;color:#92400e}
+.b-Not               {background:#fee2e2;color:#b91c1c}
+.b-Admission         {background:#ede9fe;color:#6d28d9}
+.b-Pending           {background:#f1f5f9;color:#64748b}
+.t-name{font-weight:700;color:var(--navy)}
+.t-agent{font-size:.78rem;color:var(--purple);font-weight:600}
+.t-phone{font-family:monospace;color:#2563eb;font-weight:700;font-size:.82rem}
+
+/* TOOLBAR */
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.toolbar input[type=text]{
+  flex:1;min-width:160px;
+  padding:9px 14px;border-radius:10px;
+  border:1.5px solid var(--border);font-size:.88rem;
+  outline:none;font-family:'DM Sans',sans-serif;
+}
+.toolbar input[type=text]:focus{border-color:var(--blue)}
+.toolbar select{
+  padding:9px 12px;border-radius:10px;
+  border:1.5px solid var(--border);font-size:.84rem;
+  outline:none;background:#fff;cursor:pointer;
+}
+
+/* EMPTY */
+.empty{text-align:center;padding:clamp(40px,8vw,60px) 20px;color:var(--muted)}
+.empty .e-icon{font-size:clamp(40px,8vw,52px);margin-bottom:12px}
+.empty h3{font-family:'Sora',sans-serif;font-size:1rem;color:var(--navy)}
+.empty p{font-size:.86rem;margin-top:6px}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:clamp(16px,4vw,24px);right:clamp(12px,4vw,24px);
+  background:var(--navy);color:#fff;
+  padding:11px 20px;border-radius:12px;font-size:.86rem;font-weight:600;
+  box-shadow:0 8px 24px rgba(0,0,0,.2);animation:slideUp .3s ease;z-index:999;
+}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+.count-tag{font-size:.78rem;color:var(--muted);white-space:nowrap}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">📊</div>
+  <div>
+    <h1>Manager Report</h1>
+    <p>Upload team files · See combined dashboard · Track performance</p>
+  </div>
+  <div class="header-badge" id="teamBadge" style="display:none">👥 <span id="teamCount">0</span> team members</div>
+</header>
+
+<main>
+
+  <!-- Upload Section -->
+  <div class="upload-section" id="uploadSection">
+    <h2>📂 Upload Team Excel Files</h2>
+    <p>Upload each team member's downloaded Excel file — you can upload multiple files at once!</p>
+
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" multiple/>
+      <div class="dz-icon">📁</div>
+      <p>Drag & drop all team files here, or click to select multiple files</p>
+    </div>
+
+    <div class="files-list" id="filesList"></div>
+
+    <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
+      ➕ Add More Files
+    </button>
+  </div>
+
+  <!-- Overall Dashboard -->
+  <div id="reportSection" style="display:none">
+
+    <div class="section-title">📊 Overall Team Dashboard</div>
+    <div class="overall-grid" style="margin-bottom:24px">
+      <div class="stat-card sc-total">
+        <div class="s-label">📋 Total Leads</div>
+        <div class="s-value" id="st-total">0</div>
+        <div class="s-sub">across all members</div>
+      </div>
+      <div class="stat-card sc-visit">
+        <div class="s-label">🏫 Visiting</div>
+        <div class="s-value" id="st-visit">0</div>
+        <div class="s-sub">campus visits</div>
+      </div>
+      <div class="stat-card sc-int">
+        <div class="s-label">✅ Interested</div>
+        <div class="s-value" id="st-int">0</div>
+        <div class="s-sub">positive leads</div>
+      </div>
+      <div class="stat-card sc-time">
+        <div class="s-label">🤔 Needs Time</div>
+        <div class="s-value" id="st-time">0</div>
+        <div class="s-sub">follow up later</div>
+      </div>
+      <div class="stat-card sc-no">
+        <div class="s-label">❌ Not Interested</div>
+        <div class="s-value" id="st-no">0</div>
+        <div class="s-sub">closed leads</div>
+      </div>
+      <div class="stat-card sc-confirm">
+        <div class="s-label">🎓 Confirmed</div>
+        <div class="s-value" id="st-confirm">0</div>
+        <div class="s-sub">admissions done!</div>
+      </div>
+    </div>
+
+    <!-- Leaderboard -->
+    <div class="section-title">🏆 Team Leaderboard</div>
+    <div class="leaderboard" style="margin-bottom:24px">
+      <div class="lb-header">
+        <span style="font-size:1.2rem">🏆</span>
+        <h3>Performance Ranking — Who Converted the Most Admissions?</h3>
+      </div>
+      <!-- Header row -->
+      <div class="lb-row lb-header-row">
+        <div>#</div>
+        <div>Team Member</div>
+        <div style="text-align:center">Total</div>
+        <div style="text-align:center" class="lb-hide-mobile">Interested</div>
+        <div style="text-align:center">Visiting</div>
+        <div style="text-align:center" class="lb-hide-mobile">Not Int.</div>
+        <div style="text-align:center">🎓 Confirmed</div>
+        <div>Conversion %</div>
+      </div>
+      <div id="leaderboardBody"></div>
+    </div>
+
+    <!-- Detail Table -->
+    <div class="section-title">📋 All Students Detail</div>
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="🔍 Search student, parent, school or agent..." oninput="renderTable()"/>
+      <select id="filterStatus" onchange="renderTable()">
+        <option value="">All Status</option>
+        <option>Pending</option>
+        <option>Interested</option>
+        <option>Visiting Campus</option>
+        <option>Needs Time</option>
+        <option>Not Interested</option>
+        <option>Admission Confirmed</option>
+      </select>
+      <select id="filterAgent" onchange="renderTable()">
+        <option value="">All Members</option>
+      </select>
+      <button class="btn btn-accent btn-sm" onclick="downloadReport()">⬇️ Download Report</button>
+      <span class="count-tag" id="countTag"></span>
+    </div>
+    <div class="detail-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Student Name</th>
+            <th>Father/Parent</th>
+            <th>📞 Mobile</th>
+            <th>School</th>
+            <th>Team Member</th>
+            <th>Status</th>
+            <th>Visit Date</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+
+    <div style="text-align:center;margin-top:10px">
+      <button class="btn btn-sm" style="background:#f1f5f9;color:var(--navy)" onclick="resetAll()">
+        🔄 Upload New Files
+      </button>
+    </div>
+  </div>
+
+  <!-- Empty -->
+  <div class="empty" id="emptyState" style="display:none">
+    <div class="e-icon">🔍</div>
+    <h3>No results found</h3>
+    <p>Try a different search or filter</p>
+  </div>
+
+</main>
+
+<script>
+let allLeads  = [];   // all students from all files
+let teamFiles = [];   // { name, fileName, leads[] }
+
+const statusEmoji = {
+  "Pending":"⏳","Interested":"✅","Visiting Campus":"🏫",
+  "Needs Time":"🤔","Not Interested":"❌","Admission Confirmed":"🎓"
+};
+
+// ── UPLOAD ──────────────────────────────────────────────────────
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+dropZone.addEventListener('dragover', e=>{e.preventDefault();dropZone.classList.add('drag')});
+dropZone.addEventListener('dragleave', ()=>dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e=>{e.preventDefault();dropZone.classList.remove('drag');handleFiles(e.dataTransfer.files)});
+fileInput.addEventListener('change', ()=>handleFiles(fileInput.files));
+
+function handleFiles(files){
+  Array.from(files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const wb   = XLSX.read(e.target.result, {type:'binary'});
+      const ws   = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {defval:''});
+      if (!rows.length) { showToast('❌ ' + file.name + ' is empty!'); return; }
+
+      const keys = Object.keys(rows[0]);
+      const find = kws => keys.find(k=>kws.some(kw=>k.toLowerCase().replace(/[\s_\-]/g,'').includes(kw)))||'';
+
+      const cS   = find(['studentname','student','stdname','childname'])||keys[0];
+      const cP   = find(['parentname','fathername','father','mothername','mother','parent','guardian'])||keys[1];
+      const cM   = find(['mobileno','mobilenumber','mobile','phoneno','phone','contactno','contact','number','tel','cell'])||keys[2];
+      const cSc  = find(['schoolname','school','college','institution','institute'])||keys[3];
+      const cSt  = find(['status'])||'';
+      const cVd  = find(['visitdate','visit'])||'';
+      const cN   = find(['notes','note','remarks','comment'])||'';
+      const cAg  = find(['agent','member','name','by','caller','assignedto'])||'';
+
+      // Detect person name from filename e.g. "Ramakrishnan_2025-03-10.xlsx"
+      const personName = file.name.replace(/[_-]\d{4}-\d{2}-\d{2}.*/, '').replace(/\.xlsx?|\.csv/i,'').trim() || file.name;
+
+      const leads = rows.map((r,i)=>{
+        let mob = String(r[cM]||'').trim();
+        if(!mob){ for(const k of keys){ const v=String(r[k]||'').trim(); if(/^[6-9]\d{9}$/.test(v)||/^\d{10,}$/.test(v)){mob=v;break} } }
+        return {
+          id:         allLeads.length + i + 1,
+          studentName:String(r[cS] ||'').trim(),
+          parentName: String(r[cP] ||'').trim(),
+          mobile:     mob,
+          school:     String(r[cSc]||'').trim(),
+          agent:      String(r[cAg]||personName).trim()||personName,
+          status:     String(r[cSt]||'Pending').trim()||'Pending',
+          visitDate:  String(r[cVd]||'').trim(),
+          notes:      String(r[cN] ||'').trim(),
+          fileName:   file.name,
+        };
+      });
+
+      // Remove duplicate file if re-uploaded
+      teamFiles = teamFiles.filter(tf=>tf.fileName!==file.name);
+      teamFiles.push({name:personName, fileName:file.name, leads});
+
+      rebuildAllLeads();
+      renderFileChips();
+      buildReport();
+      showToast('✅ ' + personName + ' — ' + leads.length + ' students loaded!');
+    };
+    reader.readAsBinaryString(file);
+  });
+}
+
+function rebuildAllLeads(){
+  allLeads = teamFiles.flatMap(tf=>tf.leads);
+  // rebuild IDs
+  allLeads.forEach((l,i)=>l.id=i+1);
+}
+
+function renderFileChips(){
+  const list = document.getElementById('filesList');
+  list.innerHTML = teamFiles.map(tf=>`
+    <div class="file-chip">
+      📄 ${tf.name} (${tf.leads.length})
+      <span class="remove" onclick="removeFile('${tf.fileName}')">✕</span>
+    </div>`).join('');
+}
+
+function removeFile(fileName){
+  teamFiles = teamFiles.filter(tf=>tf.fileName!==fileName);
+  rebuildAllLeads();
+  renderFileChips();
+  if(teamFiles.length) buildReport();
+  else {
+    document.getElementById('reportSection').style.display = 'none';
+    document.getElementById('teamBadge').style.display = 'none';
+  }
+  showToast('🗑️ File removed');
+}
+
+// ── BUILD REPORT ─────────────────────────────────────────────────
+function buildReport(){
+  document.getElementById('reportSection').style.display = 'block';
+  document.getElementById('teamBadge').style.display     = 'flex';
+  document.getElementById('teamCount').textContent       = teamFiles.length;
+
+  updateOverall();
+  renderLeaderboard();
+  populateAgentFilter();
+  renderTable();
+}
+
+function updateOverall(){
+  const c = s => allLeads.filter(l=>l.status===s).length;
+  document.getElementById('st-total').textContent   = allLeads.length;
+  document.getElementById('st-visit').textContent   = c('Visiting Campus');
+  document.getElementById('st-int').textContent     = c('Interested');
+  document.getElementById('st-time').textContent    = c('Needs Time');
+  document.getElementById('st-no').textContent      = c('Not Interested');
+  document.getElementById('st-confirm').textContent = c('Admission Confirmed');
+}
+
+function renderLeaderboard(){
+  const ranked = teamFiles.map(tf=>{
+    const l = tf.leads;
+    const confirmed = l.filter(r=>r.status==='Admission Confirmed').length;
+    const interested = l.filter(r=>r.status==='Interested').length;
+    const visiting   = l.filter(r=>r.status==='Visiting Campus').length;
+    const notInt     = l.filter(r=>r.status==='Not Interested').length;
+    const convPct    = l.length ? Math.round((confirmed/l.length)*100) : 0;
+    return {name:tf.name, total:l.length, confirmed, interested, visiting, notInt, convPct};
+  }).sort((a,b)=>b.confirmed-a.confirmed||b.convPct-a.convPct);
+
+  const maxConf = Math.max(...ranked.map(r=>r.confirmed),1);
+
+  const medals = ['🥇','🥈','🥉'];
+  document.getElementById('leaderboardBody').innerHTML = ranked.map((r,i)=>`
+    <div class="lb-row">
+      <div>
+        <div class="rank-badge rank-${i<3?i+1:'n'}">${i<3?medals[i]:i+1}</div>
+      </div>
+      <div>
+        <div class="person-name">${r.name}</div>
+        <div class="person-file">${r.total} students assigned</div>
+      </div>
+      <div class="lb-num">${r.total}</div>
+      <div class="lb-num green lb-hide-mobile">${r.interested}</div>
+      <div class="lb-num blue">${r.visiting}</div>
+      <div class="lb-num red lb-hide-mobile">${r.notInt}</div>
+      <div class="lb-num purple">${r.confirmed}</div>
+      <div>
+        <div style="font-size:.78rem;font-weight:700;color:var(--purple);margin-bottom:4px">${r.convPct}%</div>
+        <div class="progress-wrap">
+          <div class="progress-bar" style="width:${maxConf>0?Math.round((r.confirmed/maxConf)*100):0}%;background:${i===0?'#f4a012':i===1?'#94a3b8':'#7c3aed'}"></div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function populateAgentFilter(){
+  const sel = document.getElementById('filterAgent');
+  const names = [...new Set(teamFiles.map(tf=>tf.name))];
+  sel.innerHTML = '<option value="">All Members</option>' +
+    names.map(n=>`<option value="${n}">${n}</option>`).join('');
+}
+
+// ── DETAIL TABLE ─────────────────────────────────────────────────
+function renderTable(){
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const fSt    = document.getElementById('filterStatus').value;
+  const fAg    = document.getElementById('filterAgent').value;
+
+  const filtered = allLeads.filter(l=>{
+    const ms = !search || [l.studentName,l.parentName,l.school,l.mobile,l.agent].some(v=>v.toLowerCase().includes(search));
+    const mSt = !fSt || l.status===fSt;
+    const mAg = !fAg || l.agent===fAg;
+    return ms&&mSt&&mAg;
+  });
+
+  document.getElementById('countTag').textContent = `${filtered.length} of ${allLeads.length} students`;
+
+  const statusClass = s => 'badge b-'+(s||'Pending').split(' ')[0];
+
+  document.getElementById('tableBody').innerHTML = filtered.length
+    ? filtered.map((l,i)=>`
+      <tr>
+        <td style="color:var(--muted);font-size:.76rem">${i+1}</td>
+        <td class="t-name">${l.studentName||'—'}</td>
+        <td>${l.parentName||'—'}</td>
+        <td class="t-phone">📞 ${l.mobile||'—'}</td>
+        <td style="font-size:.8rem;color:var(--muted)">${l.school||'—'}</td>
+        <td class="t-agent">👤 ${l.agent}</td>
+        <td><span class="${statusClass(l.status)}">${statusEmoji[l.status]||''} ${l.status}</span></td>
+        <td style="font-size:.8rem">${l.visitDate||'—'}</td>
+        <td style="font-size:.8rem;color:var(--muted)">${l.notes||'—'}</td>
+      </tr>`).join('')
+    : `<tr><td colspan="9" style="text-align:center;padding:32px;color:var(--muted)">No results found</td></tr>`;
+}
+
+// ── DOWNLOAD ─────────────────────────────────────────────────────
+function downloadReport(){
+  const rows = allLeads.map(l=>({
+    'Student Name':  l.studentName,
+    'Father/Parent': l.parentName,
+    'Mobile Number': l.mobile,
+    'School Name':   l.school,
+    'Team Member':   l.agent,
+    'Status':        l.status,
+    'Visit Date':    l.visitDate,
+    'Notes':         l.notes,
+  }));
+
+  // Summary sheet
+  const summary = teamFiles.map(tf=>({
+    'Team Member': tf.name,
+    'Total Leads': tf.leads.length,
+    'Interested':  tf.leads.filter(r=>r.status==='Interested').length,
+    'Visiting Campus': tf.leads.filter(r=>r.status==='Visiting Campus').length,
+    'Needs Time':  tf.leads.filter(r=>r.status==='Needs Time').length,
+    'Not Interested': tf.leads.filter(r=>r.status==='Not Interested').length,
+    'Confirmed':   tf.leads.filter(r=>r.status==='Admission Confirmed').length,
+    'Conversion %':tf.leads.length?Math.round((tf.leads.filter(r=>r.status==='Admission Confirmed').length/tf.leads.length)*100)+'%':'0%',
+  }));
+
+  const wb  = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summary), 'Team Summary');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows),    'All Students');
+  XLSX.writeFile(wb, 'Manager_Report_' + new Date().toISOString().split('T')[0] + '.xlsx');
+  showToast('⬇️ Report downloaded!');
+}
+
+function resetAll(){
+  teamFiles=[];allLeads=[];
+  document.getElementById('reportSection').style.display='none';
+  document.getElementById('teamBadge').style.display='none';
+  document.getElementById('filesList').innerHTML='';
+  showToast('🔄 Reset! Upload new files.');
+}
+
+function showToast(msg){
+  const t=document.createElement('div');
+  t.className='toast';t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),2800);
+}
+</script>
+</body>
+</html>
